@@ -40,3 +40,7 @@ Use `npm run dev` for local preview and `npm test` for the public-site and Comma
 The GitHub-derived inclusion/exclusion record for all 19 AppMeraung repositories is in [`docs/saas-inventory.md`](docs/saas-inventory.md).
 
 Production guards are fail-closed: demo data additionally requires `MERAUNG_RUNTIME=development`, and any `NODE_ENV=production`, `VERCEL_ENV=production` or `MERAUNG_RUNTIME=production` marker disables it. Plain HTTP metrics endpoints require a separate local-development opt-in and must resolve to localhost; production adapters require HTTPS.
+
+## Local Firebase and Cloudflare rehearsal
+
+See [the local Command Center guide](cloud-staging/README.md) for disposable Firebase Auth owners, D1 sample metrics, private R2 and FCM previews on loopback.

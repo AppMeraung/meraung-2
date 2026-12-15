@@ -5,6 +5,7 @@
   "scripts": {
     "pages": "node build.mjs",
     "dev": "node dev-server.mjs",
-    "test": "node build.mjs && node check.mjs && node --test tests/*.test.mjs"
+    "test": "node build.mjs && node check.mjs && node --test tests/*.test.mjs",
+    "dev:local": "node cloud-staging/web.mjs"
   }
 }

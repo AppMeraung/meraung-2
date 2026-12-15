@@ -1,2 +1,9 @@
 .vercel
 .omc
+
+# Developer-only Firebase / Workers migration
+.wrangler/
+.firebase/
+.dev.vars*
+.qa.local/
+firebase-debug*.log
