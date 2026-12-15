@@ -3,6 +3,7 @@ const loading = $("#loading");
 const login = $("#login");
 const dashboard = $("#dashboard");
 let range = "30d";
+let activeDashboard;
 
 const api = async (url, options = {}) => {
   const response = await fetch(url, { credentials: "same-origin", ...options });
@@ -90,13 +91,55 @@ function render(data) {
   }));
 }
 
+function clearMetrics() {
+  $("#project-rows").replaceChildren();
+  document.querySelectorAll("#dashboard strong[id], #dashboard span[id^='payments-']").forEach((node) => {
+    node.textContent = "—";
+    node.classList.remove("muted-value");
+  });
+  $("#updated-at").textContent = "Updated —";
+  $("#connection-count").textContent = "0 / 0";
+  $("#data-banner").className = "data-banner";
+  $("#data-banner").textContent = "";
+}
+
+function resetOwner() {
+  // Invalidate in-flight work even if its fetch resolves after abort.
+  activeDashboard?.abort();
+  activeDashboard = null;
+  $("#owner-email").textContent = "";
+  clearMetrics();
+}
+
+async function openDashboard(session) {
+  resetOwner();
+  if (!session.authenticated || !session.user?.email) return show(login);
+  $("#owner-email").textContent = session.user.email;
+  show(dashboard);
+  await loadDashboard();
+}
+
 async function loadDashboard() {
+  activeDashboard?.abort();
+  const request = new AbortController();
+  activeDashboard = request;
+  clearMetrics();
   try {
     const demo = new URLSearchParams(location.search).get("demo") === "1" ? "&demo=1" : "";
-    render(await api(`/api/command-center?range=${range}${demo}`));
+    const data = await api(`/api/command-center?range=${range}${demo}`, { signal: request.signal });
+    if (activeDashboard === request) render(data);
   } catch (error) {
-    if (error.status === 401) return show(login);
-    const banner = $("#data-banner"); banner.className = "data-banner empty"; banner.textContent = "Dashboard data could not be loaded. Please try again.";
+    if (activeDashboard !== request) return;
+    if (error.status === 401) {
+      resetOwner();
+      return show(login);
+    }
+    clearMetrics();
+    const banner = $("#data-banner");
+    banner.className = "data-banner empty";
+    banner.textContent = "Dashboard data could not be loaded. Please try again.";
+  } finally {
+    if (activeDashboard === request) activeDashboard = null;
   }
 }
 
@@ -108,14 +151,16 @@ $("#login-form").addEventListener("submit", async (event) => {
   button.disabled = true; error.textContent = "";
   try {
     const values = Object.fromEntries(new FormData(form));
-    await api("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
-    form.reset(); show(dashboard); await loadDashboard();
+    const session = await api("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
+    form.reset(); await openDashboard(session);
   } catch (err) {
     error.textContent = err.message === "auth_not_configured" ? "Owner access is not configured on this server." : "Email or password is incorrect.";
   } finally { button.disabled = false; }
 });
 
 $("#logout").addEventListener("click", async () => {
+  resetOwner();
+  show(loading);
   try { await api("/api/auth/logout", { method: "POST" }); } finally { show(login); }
 });
 
@@ -130,8 +175,6 @@ document.querySelectorAll("[data-range]").forEach((button) => button.addEventLis
 (async () => {
   try {
     const session = await api("/api/auth/session");
-    if (!session.authenticated) return show(login);
-    $("#owner-email").textContent = session.user.email;
-    show(dashboard); await loadDashboard();
-  } catch { show(login); }
+    await openDashboard(session);
+  } catch { resetOwner(); show(login); }
 })();
