@@ -179,14 +179,52 @@ export async function removeTestUser(env, auth) {
     .bind(uid)
     .run();
   if (marked.meta.changes !== 1) reject(401);
-  try {
-    const { results } = await env.DB.prepare("SELECT id FROM private_files WHERE owner=?").bind(uid).all();
-    for (const { id } of results) await env.FILES.delete("private/" + id);
-    await firebase(env, "delete", { idToken: auth.token });
-  } catch (e) {
-    await env.DB.prepare("UPDATE app_users SET deleting=0 WHERE uid=?").bind(uid).run();
-    throw e;
-  }
-  await env.DB.prepare("DELETE FROM app_users WHERE uid=? AND deleting=1").bind(uid).run();
+  // A failed or ambiguous Auth call must leave every photo intact. Keep the
+  // lock until the emulator confirms the outcome, even if the Worker exits.
+  await firebase(env, "delete", { idToken: auth.token });
+  await purgeLocalFiles(env, uid);
   return json({ ok: true });
+}
+
+async function purgeLocalFiles(env, uid) {
+  // D1 holds the complete list until the last idempotent R2 delete succeeds.
+  const { results } = await env.DB.prepare("SELECT id FROM private_files WHERE owner=?").bind(uid).all();
+  for (const { id } of results) await env.FILES.delete("private/" + id);
+  await env.DB.prepare("DELETE FROM app_users WHERE uid=? AND deleting=1").bind(uid).run();
+}
+
+// CLI only, with the Worker stopped. Never call this from an HTTP endpoint.
+// Look up only UIDs for which a signed-in user already requested deletion.
+export async function recoverLocalCleanup(env) {
+  if (env.FIREBASE_PROJECT_ID !== demo) unavailable();
+  const { results } = await env.DB.prepare("SELECT uid FROM app_users WHERE deleting=1").all();
+  let purged = 0,
+    restored = 0;
+  for (const { uid } of results) {
+    const res = await fetch(
+      emulator + "identitytoolkit.googleapis.com/v1/projects/" + demo + "/accounts:lookup",
+      {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(6500),
+        headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+        body: JSON.stringify({ localId: [uid] }),
+      },
+    );
+    if (!res.ok) unavailable();
+    const lookup = await res.json();
+    if (lookup.kind !== "identitytoolkit#GetAccountInfoResponse") unavailable();
+    const users = lookup.users === undefined ? [] : lookup.users;
+    if (!Array.isArray(users) || users.length > 1) unavailable();
+    if (users.length) {
+      if (users[0]?.localId !== uid || !users[0]?.email?.endsWith("@example.invalid")) unavailable();
+      // Authentication still exists, so file deletion never began.
+      await env.DB.prepare("UPDATE app_users SET deleting=0 WHERE uid=? AND deleting=1").bind(uid).run();
+      restored++;
+    } else {
+      await purgeLocalFiles(env, uid);
+      purged++;
+    }
+  }
+  return { purged, restored };
 }

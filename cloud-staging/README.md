@@ -27,3 +27,7 @@ Private local R2 supports per-owner test images. Notification endpoints evaluate
 - `node cloud-staging/check-ui.mjs "$(command -v wrangler)"` tests login, four time ranges, reloading and logout through the actual dashboard in WebKit and Chrome. Install Playwright with WebKit and Chrome first. If Playwright is located elsewhere set `MERAUNG_PLAYWRIGHT` to its absolute module directory.
 
 The test clients remove their own fixtures. No production deployment, notifications or live account migration are covered.
+
+## Pemulihan akaun ujian
+
+Jika pemadaman terganggu, hentikan Worker dan kekalkan sesi Auth Emulator yang sama. Dalam direktori ini jalankan `node recover.mjs "$(command -v wrangler)" --worker-stopped`. Hanya akaun ujian yang sudah ditanda untuk pemadaman diperiksa. Jika identiti masih wujud, akses dipulihkan supaya pemilik boleh mencuba lagi. Jika emulator mengesahkan identiti sudah tiada, proses menyambung pembersihan fail R2 dan rekod D1. Jika status tidak diketahui, akaun kekal terkunci. Uji dengan `node --test cleanup.check.mjs`.
