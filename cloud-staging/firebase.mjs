@@ -1,4 +1,4 @@
-// Local Worker only. A separate auth emulator, D1 database and bucket per app.
+// The local configuration uses an isolated emulator. A separate auth emulator, D1 database and bucket per app.
 // Never decode an arbitrary bearer as identity. Bind tokens to a login that the
 // Worker obtained from Firebase and recheck that account on every private request.
 const demo = "demo-meraung-2";
@@ -34,21 +34,30 @@ export async function hash(token) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-export function requireLocal(req, env) {
-  const url = new URL(req.url);
+export const isLocal = (env) => env.FIREBASE_PROJECT_ID === demo;
+export function requireOrigin(request, env) {
+  const url = new URL(request.url);
+  const allowed = isLocal(env) ? uiOrigin : env.SITE_URL;
+  if (allowed !== url.origin || (request.headers.has("Origin") && request.headers.get("Origin") !== allowed))
+    reject(403);
   if (
-    !["127.0.0.1", "localhost"].includes(url.hostname) ||
-    (req.headers.has("origin") && req.headers.get("origin") !== uiOrigin)
+    !isLocal(env) &&
+    (!env.FIREBASE_WEB_API_KEY ||
+      !env.FIREBASE_PROJECT_ID ||
+      env.FIREBASE_PROJECT_ID.startsWith("demo-") ||
+      url.protocol !== "https:" ||
+      env.MERAUNG_RUNTIME !== "production" ||
+      env.MERAUNG_DEMO_MODE === "true")
   )
-    reject(403, "LOCAL_ONLY", "Akses setempat sahaja.");
-  if (env.FIREBASE_PROJECT_ID !== demo) unavailable();
+    reject(403);
 }
 async function firebase(env, method, params) {
-  if (env.FIREBASE_PROJECT_ID !== demo) unavailable();
-
   const path = "identitytoolkit.googleapis.com/v1/accounts:" + method;
-  const url = emulator + path + "?key=demo-key";
-
+  const url =
+    (isLocal(env) ? emulator : "https://") +
+    path +
+    "?key=" +
+    (isLocal(env) ? "demo-key" : encodeURIComponent(env.FIREBASE_WEB_API_KEY));
   const res = await fetch(url, {
     method: "POST",
     redirect: "manual",
@@ -71,7 +80,8 @@ async function lookup(env, token, uid) {
     account.localId !== uid ||
     account.disabled ||
     !account.emailVerified ||
-    !account.email?.endsWith("@example.invalid")
+    !account.email ||
+    (isLocal(env) && !account.email.endsWith("@example.invalid"))
   )
     reject(401);
   const since = Number(account.validSince);
@@ -81,15 +91,16 @@ async function lookup(env, token, uid) {
 // A random envelope makes two sign-ins within a second independent, even if
 // the provider returns exactly the same token. Only hashes are kept in D1.
 function unwrap(value) {
-  if (typeof value !== "string" || value.length > 12000 || !/^[0-9a-f-]{36}:[^\s]+$/.test(value))
-    reject(401);
+  if (typeof value !== "string" || value.length > 12000 || !/^[0-9a-f-]{36}:[^\s]+$/.test(value)) reject(401);
   return value.slice(37);
 }
 async function credentials(env, email, password) {
   if (
     typeof email !== "string" ||
     email.length > 254 ||
-    !/^[A-Za-z0-9._+-]{1,64}@example[.]invalid$/.test(email) ||
+    !(isLocal(env) ? /^[A-Za-z0-9._+-]{1,64}@example[.]invalid$/ : /^[^\s@]+@[^\s@]+\.[^\s@]+$/).test(
+      email,
+    ) ||
     typeof password !== "string" ||
     !password.length ||
     password.length > 256
@@ -102,7 +113,7 @@ async function credentials(env, email, password) {
   });
 }
 // There is deliberately no HTTP registration, admin provisioning or refresh route.
-// Only a UID and email pair pinned by the offline demo seed can open a session.
+// Only a UID and email pair pinned by the D1 administrator can open a session.
 export async function issue(env, input) {
   const { idToken, localId: uid, expiresIn } = await credentials(env, input.email, input.password);
   const ttl = Number(expiresIn);

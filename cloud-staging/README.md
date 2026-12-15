@@ -1,15 +1,14 @@
 # Local Command Center migration
 
-This opt-in adapter exercises the existing private Command Center with disposable owners, the checked-in nine-project SaaS catalogue and synthetic v2 metrics. The public site, Vercel functions and production credentials remain unchanged. There is no import of live revenue, customer data or provider secrets.
+The same Worker serves the public pages and authenticated Command Center. The local configuration uses only disposable owners and synthetic metrics. Never mix this configuration with real project adapters.
 
 ## Run locally
 
 Use a current Node release, Firebase CLI and Wrangler 4. Run these commands in separate terminals from the repository root.
 
-1. `cd cloud-staging && firebase emulators:start --only auth --project demo-meraung-2`
-2. `cd cloud-staging`, then `wrangler d1 execute DB --local --config wrangler.local.jsonc --file accounts.sql` and `wrangler dev --local --config wrangler.local.jsonc --ip 127.0.0.1 --port 8808 --inspector-port 9258`.
-3. `npm run dev:local` serves the existing dashboard at http://127.0.0.1:5208/command-center/ with local API routes only.
-4. In an interactive terminal run `node cloud-staging/demo.mjs "$(command -v wrangler)"`. Use only the generated disposable credentials. Press Enter in that terminal before stopping the servers to remove the account and associated records. Never use real owner credentials.
+1. Start the Auth emulator with `npm run auth:local`.
+2. Start the Worker with `npm run dev`. It builds the site, initializes local D1 and opens http://127.0.0.1:5208/command-center/.
+3. In an interactive terminal run `node cloud-staging/demo.mjs "$(command -v wrangler)"`. Use only the generated disposable credentials. Press Enter in that terminal before stopping the servers to remove the account and associated records. Never use real owner credentials.
 
 ## Scope and trust
 

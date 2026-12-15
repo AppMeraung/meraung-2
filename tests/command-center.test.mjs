@@ -1,28 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { createSession, verifyCredentials, verifySession } from "../api/_lib/auth.mjs";
 import { aggregateSnapshots, fetchProjectMetrics, normalizeSnapshot, sampleSnapshot, validateRange } from "../api/_lib/metrics.mjs";
 import { saasProjects } from "../data/saas-projects.mjs";
 import { isDemoModeAllowed, isLocalHttpMetricsAllowed } from "../api/_lib/runtime.mjs";
-import commandCenterHandler from "../api/command-center.mjs";
-
-const env = {
-  MERAUNG_ADMIN_EMAIL: "owner@example.com",
-  MERAUNG_ADMIN_PASSWORD_HASH: createHash("sha256").update("correct horse battery staple").digest("hex"),
-  MERAUNG_SESSION_SECRET: "a-local-test-secret-that-is-at-least-32-characters",
-};
-
-test("owner credentials and signed session are verified server-side", () => {
-  assert.equal(verifyCredentials("OWNER@example.com", "correct horse battery staple", env), true);
-  assert.equal(verifyCredentials("owner@example.com", "wrong", env), false);
-  const now = Date.UTC(2026, 9, 30, 10);
-  const token = createSession("owner@example.com", env, now);
-  assert.equal(verifySession(token, env, now + 1_000).email, "owner@example.com");
-  assert.equal(verifySession(`${token}x`, env, now + 1_000), null);
-  assert.equal(verifySession(token, env, now + 9 * 60 * 60 * 1_000), null);
+import worker from '../worker.mjs';
+const demo={MERAUNG_RUNTIME:"development",MERAUNG_DEMO_MODE:"true",FIREBASE_PROJECT_ID:'demo-meraung-2'};
+test("requesting demo data never bypasses owner authentication", async ()=>{
+ const res=await worker.fetch(new Request('http://127.0.0.1:5208/api/command-center?demo=1'),demo);
+ assert.equal(res.status,401);
 });
-
+test("demo cannot run on HTTPS or production",async()=>{
+ assert.equal((await worker.fetch(new Request('https://demo.test/api/auth/session'),demo)).status,403);
+ assert.equal((await worker.fetch(new Request('http://127.0.0.1:5208/api/auth/session'),{...demo,MERAUNG_RUNTIME:'production'})).status,403);
+});
 test("metrics normalization separates subscription receipts from customer payment volume", () => {
   const project = saasProjects[0];
   const result = normalizeSnapshot({
@@ -137,17 +127,4 @@ test("adapter rejects cross-project payloads and sends tenant-bound headers", as
   assert.equal(request.options.headers["X-Meraung-Project-ID"], "moto");
   assert.equal(request.options.redirect, "error");
   assert.equal(result.reason, "project_mismatch");
-});
-
-test("requesting demo data never bypasses owner authentication", async () => {
-  const result = { statusCode: 0, headers: {}, body: "" };
-  const res = {
-    setHeader(name, value) { result.headers[name] = value; },
-    end(body) { result.body = body; },
-    set statusCode(value) { result.statusCode = value; },
-    get statusCode() { return result.statusCode; },
-  };
-  await commandCenterHandler({ method: "GET", headers: {}, query: { demo: "1" } }, res);
-  assert.equal(result.statusCode, 401);
-  assert.deepEqual(JSON.parse(result.body), { error: "authentication_required" });
 });

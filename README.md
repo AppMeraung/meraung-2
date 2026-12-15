@@ -6,22 +6,22 @@ Prices are copied from each product's own source (meraung.com catalog, BizPOS, M
 - Products, plans and prices live in `data/products.mjs` (one source for cards, pop-ups and price tables)
 - Edit pages in `src/*.html`; shared top bar, footer and pop-up live in `build.mjs`
 - `npm test` — builds the pages, then checks links, files, contact email and prices
-- Preview: `python3 -m http.server -d .`
+- Preview the site and owner portal together using [local instructions](cloud-staging/README.md).
 - Product images in `shots/` are screenshots of the live apps
-- Deploy: push to `main` (Vercel)
+- The Worker serves the static build from a separate directory and routes /api/ requests. No production bindings are supplied.
 
 ## Private owner Command Center
 
 `/command-center/` is a private Super Admin dashboard for SaaS subscriptions and customer payments inside the apps. The public portfolio pages and navigation are unchanged.
 
-- Authentication is verified by serverless functions. The session is signed and stored in an `HttpOnly`, `SameSite=Strict` cookie.
+- Firebase Authentication verifies credentials. The Worker checks the UID and verified email against a pre-provisioned D1 owner. Sessions use HttpOnly, SameSite=Strict cookies with Secure on HTTPS and hashed identifiers in D1. There is no self-registration or password hash fallback.
 - Live values are never estimated. A project stays **Unavailable** until its server-side adapter is configured.
 - Subscription receipts and customer-to-vendor payment volume are separate streams. Both use integer minor units and derive `net = gross - refunds`.
 - Customer payment volume is not Meraung revenue. MRR is displayed separately and is never added to period receipts.
 - Vendor counts intentionally exclude customer sign-ups.
 - Sample preview requires `MERAUNG_DEMO_MODE=true`, is labeled throughout, and should stay disabled in production.
 
-Required server-only environment keys are documented in `.env.example`. Each project adapter expects an HTTPS JSON endpoint and bearer token. The tenant-bound v2 contract is documented in [`docs/metrics-adapter-v2.md`](docs/metrics-adapter-v2.md); missing streams remain unavailable instead of becoming zero.
+For a separately configured HTTPS deployment, provision only permitted project IDs in each D1 portfolio. Connected metrics are read from configured adapters for this owner, with no demo fallback. Required server-only environment keys are documented in `.env.example`. Each project adapter expects an HTTPS JSON endpoint and bearer token. The tenant-bound v2 contract is documented in [`docs/metrics-adapter-v2.md`](docs/metrics-adapter-v2.md); missing streams remain unavailable instead of becoming zero.
 
 ```json
 {
@@ -44,3 +44,7 @@ Production guards are fail-closed: demo data additionally requires `MERAUNG_RUNT
 ## Local Firebase and Cloudflare rehearsal
 
 See [the local Command Center guide](cloud-staging/README.md) for disposable Firebase Auth owners, D1 sample metrics, private R2 and FCM previews on loopback.
+
+## FCM
+
+Worker menerima acara dalaman dengan uid dan category melalui queue. Hanya peranti pemilik yang bersetuju dan mengaktifkan kategori itu layak. Mod setempat hanya menguji persetujuan dan pratonton. Ujian HTTP menggunakan penghantar rekaan. Untuk operasi luar, perlu sediakan peranti, perkhidmatan dalaman FCM_CREDENTIALS dengan accessToken(projectId), sambungan queue dan FCM_ENABLED secara berasingan. Tiada peranti sebenar atau rahsia penghantaran digunakan.

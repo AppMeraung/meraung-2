@@ -1,6 +1,6 @@
 {
   "name": "meraung-2-test",
-  "main": "worker.mjs",
+  "main": "../worker.mjs",
   "compatibility_date": "2026-01-01",
   "workers_dev": false,
   "preview_urls": false,
@@ -23,5 +23,11 @@
       "bucket_name": "local-meraung-2",
       "remote": false
     }
-  ]
+  ],
+  "assets": {
+    "directory": "./.local-site",
+    "binding": "STATIC",
+    "run_worker_first": true,
+    "html_handling": "none"
+  }
 }

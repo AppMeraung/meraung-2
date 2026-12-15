@@ -1,3 +1,4 @@
+import { validDevice } from "./device.mjs";
 import { body, json, reject } from "./firebase.mjs";
 
 const formats = {
@@ -77,13 +78,7 @@ export async function services(req, env, path, uid) {
   }
   if (path === "/notification-devices" && method === "POST") {
     const { platform, provider, pushToken } = await body(req);
-    if (
-      provider !== "fcm" ||
-      !["web"].includes(platform) ||
-      typeof pushToken !== "string" ||
-      !/^(?:test|synthetic)_[A-Za-z0-9_-]{24,96}$/.test(pushToken)
-    )
-      bad();
+    if (provider !== "fcm" || !["web"].includes(platform) || !validDevice(env, pushToken)) bad();
     const device = await db
       .prepare(
         `INSERT INTO fcm_devices(id,uid,token,platform)

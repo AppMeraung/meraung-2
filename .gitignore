@@ -7,3 +7,7 @@
 .dev.vars*
 .qa.local/
 firebase-debug*.log
+
+.local-site/
+.env
+.env.local

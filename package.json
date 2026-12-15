@@ -4,8 +4,15 @@
   "type": "module",
   "scripts": {
     "pages": "node build.mjs",
-    "dev": "node dev-server.mjs",
+    "dev": "npm run build && npm run db:local && cd cloud-staging && wrangler dev --ip 127.0.0.1 --port 5208 --local --config wrangler.local.jsonc --inspector-port 9258",
     "test": "node build.mjs && node check.mjs && node --test tests/*.test.mjs",
-    "dev:local": "node cloud-staging/web.mjs"
+    "dev:local": "npm run dev",
+    "build": "node build.mjs && node cloud-staging/prepare.mjs",
+    "auth:local": "cd cloud-staging && firebase emulators:start --only auth --project demo-meraung-2",
+    "db:local": "cd cloud-staging && wrangler d1 execute DB --local --config wrangler.local.jsonc --file accounts.sql",
+    "test:browser": "cd cloud-staging && node smoke.mjs \"$(command -v wrangler)\" && node check-ui.mjs \"$(command -v wrangler)\""
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
