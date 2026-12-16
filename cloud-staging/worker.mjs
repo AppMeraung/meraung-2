@@ -11,7 +11,8 @@ import {
 } from "./firebase.mjs";
 import { isDemoModeAllowed } from "../api/_lib/runtime.mjs";
 import { validateRange } from "../api/_lib/metrics.mjs";
-import { services, previewFCM } from "./services.mjs";
+import { browserDevice } from "./browser.mjs";
+import { defaults, services, previewFCM } from "./services.mjs";
 import { dashboard } from "./portfolio.mjs";
 
 function withCookie(response, token, ttl) {
@@ -45,6 +46,7 @@ async function handle(req, env) {
   }
   if (path.startsWith("/auth/")) return;
   const auth = await session(req, env);
+  if (path === "/browser-push") return browserDevice(req, env, auth, defaults);
   if (path === "/command-center" && method === "GET") {
     const range = validateRange(url.searchParams.get("range"));
     return json(await dashboard(env.DB, auth.uid, range, isLocal(env) ? null : env));

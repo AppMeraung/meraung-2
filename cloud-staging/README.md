@@ -30,3 +30,7 @@ The test clients remove their own fixtures. No production deployment, notificati
 ## Pemulihan akaun ujian
 
 Jika pemadaman terganggu, hentikan Worker dan kekalkan sesi Auth Emulator yang sama. Dalam direktori ini jalankan `node recover.mjs "$(command -v wrangler)" --worker-stopped`. Hanya akaun ujian yang sudah ditanda untuk pemadaman diperiksa. Jika identiti masih wujud, akses dipulihkan supaya pemilik boleh mencuba lagi. Jika emulator mengesahkan identiti sudah tiada, proses menyambung pembersihan fail R2 dan rekod D1. Jika status tidak diketahui, akaun kekal terkunci. Uji dengan `node --test cleanup.check.mjs`.
+
+## Semakan binaan HTTPS
+
+Lihat [konfigurasi pelayan dan ujian tanpa penerbitan](release/README.md). Jalankan `node cloud-staging/release/verify.mjs` dari akar repo selepas menyediakan kebergantungan.

@@ -21,7 +21,7 @@ export default {
       page.headers.set("Cache-Control", "private, no-store");
       page.headers.set(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
       );
       page.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
       page.headers.set("X-Frame-Options", "DENY");

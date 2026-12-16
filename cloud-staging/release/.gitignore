@@ -1,0 +1,10 @@
+wrangler.*.json
+.env*
+.dev.vars*
+.wrangler/
+.build/
+.site/
+node_modules/
+web/node_modules/
+.site-*/
+.pages/

@@ -32,3 +32,10 @@ CREATE TABLE IF NOT EXISTS snapshots (
   PRIMARY KEY (owner,project,window),
   FOREIGN KEY (owner,project) REFERENCES portfolio(owner,project) ON DELETE CASCADE
 );
+
+
+-- A refresh rotates the session hash, a logout removes only this browser.
+CREATE TABLE IF NOT EXISTS browser_devices (
+  session_id TEXT PRIMARY KEY NOT NULL REFERENCES auth_sessions(access_hash) ON UPDATE CASCADE ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE
+);

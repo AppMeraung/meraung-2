@@ -1,0 +1,1 @@
+{"name":"notification-assets","private":true,"type":"module","dependencies":{"@firebase/app":"0.16.8","@firebase/messaging":"0.13.4"},"devDependencies":{"esbuild":"0.28.2"}}

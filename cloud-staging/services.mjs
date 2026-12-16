@@ -5,7 +5,7 @@ const formats = {
   "image/jpeg": [255, 216, 255],
   "image/png": [137, 80, 78, 71, 13, 10, 26, 10],
 };
-const defaults = {
+export const defaults = {
   subscription: true,
   payments: true,
   pushEnabled: false,
@@ -71,7 +71,15 @@ export async function services(req, env, path, uid) {
           )
           .bind(uid, JSON.stringify(prefs)),
       ];
-      if (!prefs.pushEnabled) statements.push(db.prepare("DELETE FROM fcm_devices WHERE uid=?").bind(uid));
+      if (!prefs.pushEnabled)
+        statements.push(
+          db.prepare("DELETE FROM fcm_devices WHERE uid=?").bind(uid),
+          db
+            .prepare(
+              "DELETE FROM browser_devices WHERE session_id IN (SELECT access_hash FROM auth_sessions WHERE uid=?)",
+            )
+            .bind(uid),
+        );
       await db.batch(statements);
       return json(prefs);
     }
@@ -135,7 +143,11 @@ export async function previewFCM(db, uid, category) {
   if (!Object.hasOwn(defaults, category) || category === "pushEnabled") bad();
   const { results } = await db
     .prepare(
-      `SELECT d.token FROM fcm_devices d
+      `SELECT d.token FROM (
+      SELECT uid,token FROM fcm_devices
+      UNION SELECT s.uid,b.token FROM browser_devices b JOIN auth_sessions s ON b.session_id=s.access_hash
+      WHERE s.expires>unixepoch()
+    ) d
     JOIN notification_settings p USING(uid) JOIN app_users a USING(uid)
     WHERE uid=? AND a.deleting=0 AND json_extract(p.prefs,'$.pushEnabled')=1 AND json_extract(p.prefs,?)=1`,
     )

@@ -47,4 +47,4 @@ See [the local Command Center guide](cloud-staging/README.md) for disposable Fir
 
 ## FCM
 
-Worker menerima acara dalaman dengan uid dan category melalui queue. Hanya peranti pemilik yang bersetuju dan mengaktifkan kategori itu layak. Mod setempat hanya menguji persetujuan dan pratonton. Ujian HTTP menggunakan penghantar rekaan. Untuk operasi luar, perlu sediakan peranti, perkhidmatan dalaman FCM_CREDENTIALS dengan accessToken(projectId), sambungan queue dan FCM_ENABLED secara berasingan. Tiada peranti sebenar atau rahsia penghantaran digunakan.
+Worker menerima acara dalaman dengan uid dan category melalui queue. Hanya peranti pemilik yang bersetuju dan mengaktifkan kategori itu layak. Mod setempat hanya menguji persetujuan dan pratonton. Ujian HTTP menggunakan penghantar rekaan. Laluan HTTPS menggunakan [konfigurasi pelayan](cloud-staging/release/README.md). Notifikasi dimatikan secara lalai dan kelayakan pelayan tidak pernah disertakan dalam aset web.
