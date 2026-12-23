@@ -3,6 +3,7 @@
 // run in a disposable Wrangler environment with no remote bindings.
 import { readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { fixture, prepare } from "./config.mjs";
 import worker from "./entry.mjs";
@@ -10,7 +11,7 @@ import pages from "./web/pages.mjs";
 import { previewFCM, defaults } from "../services.mjs";
 const { getPlatformProxy } = createRequire(realpathSync(process.argv[2]))("wrangler");
 const proxy = await getPlatformProxy({
-  configPath: new URL("../wrangler.local.jsonc", import.meta.url).pathname,
+  configPath: fileURLToPath(new URL("../wrangler.local.jsonc", import.meta.url)),
   persist: false,
   remoteBindings: false,
 });
